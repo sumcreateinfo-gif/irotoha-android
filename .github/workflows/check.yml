@@ -37,6 +37,19 @@ jobs:
           mkdir apk && cp android/app/build/outputs/apk/{debug/app-debug,androidTest/debug/app-debug-androidTest,tameshi/app-tameshi}.apk apk/
       - uses: actions/upload-artifact@v4
         with: { name: apk, path: apk, retention-days: 7 }
+  kagi:   # 鍵づくりの道具と署名を、使い捨ての鍵で通しに試す
+    if: ${{ !inputs.apk_run }}
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: 鍵を作って署名する
+        shell: bash
+        run: |
+          export KEY_PASS="Tameshi-$RANDOM-$RANDOM-\$x!%&"
+          powershell -NoProfile -ExecutionPolicy Bypass -File tools/kagi.ps1 -Tameshi -Folder tameshi-kagi
+          echo tameshi > a.txt && "$JAVA_HOME/bin/jar" cf in.aab a.txt
+          PATH="$JAVA_HOME/bin:$PATH" bash ci/sign.sh in.aab out.aab tameshi-kagi/irotoha-upload.p12
   screen:
     needs: build
     if: ${{ !cancelled() && (needs.build.result == 'success' || inputs.apk_run) }}
