@@ -1,0 +1,44 @@
+# 鍵を使わずに組み立て、Android の仮の端末で開いて画面を写す（署名なし・どこにも出さない）
+name: Android の build を確かめる
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21, cache: gradle }
+      - run: npm ci --no-fund --no-audit
+      - run: npx cap sync android
+      - name: ストア向けの形（AAB・署名なし）
+        run: cd android && ./gradlew --no-daemon :app:bundleRelease
+      - name: 試し用の APK（アクセス解析に数えない印を付ける）
+        run: |
+          sed -i 's#source=android#source=android\&aidev=1#' android/app/src/main/assets/capacitor.config.json
+          grep aidev=1 android/app/src/main/assets/capacitor.config.json
+          cd android && ./gradlew --no-daemon :app:assembleDebug
+      - name: 中身の確かめ
+        run: |
+          B=$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1)
+          $B/aapt2 dump badging android/app/build/outputs/apk/debug/app-debug.apk | grep -E "^package|dkVersion|uses-permission|application-label:"
+          ls -la android/app/build/outputs/bundle/release
+      - uses: actions/upload-artifact@v4
+        with: { name: apk, path: android/app/build/outputs/apk/debug/app-debug.apk, retention-days: 7 }
+  screen:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: apk }
+      - run: bash ci/screen.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: screens, path: shots, retention-days: 7 }

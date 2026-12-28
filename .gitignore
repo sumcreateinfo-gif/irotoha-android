@@ -1,0 +1,9 @@
+node_modules/
+*.jks
+*.keystore
+keystore.properties
+google-services.json
+*service-account*.json
+*.p8
+*.p12
+.env*
