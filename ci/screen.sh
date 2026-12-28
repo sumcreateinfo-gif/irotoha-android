@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# 仮の端末でアプリを開き、画面を写す。使い方：ci/screen.sh <API の番号。36＝Android 16> <描画の方式> <CPU の数>
+# 仮の端末でアプリを開き、画面を写す（描画は lavapipe。swiftshader_indirect は仮の端末のほうが落ちる・2026-12-28）。使い方：ci/screen.sh <API の番号。36＝Android 16> <描画の方式> <CPU の数>
 set -euo pipefail
 mkdir -p shots
 sudo chmod 666 /dev/kvm
@@ -9,7 +9,7 @@ IMG="system-images;android-${1:-36};google_apis;x86_64"
 (yes || true) | sdkmanager --licenses >/dev/null || true
 sdkmanager --install "$IMG" emulator platform-tools >/dev/null
 echo no | avdmanager create avd -n t -k "$IMG" -d pixel_7 --force
-emulator -avd t -no-window -no-audio -no-boot-anim -no-snapshot -gpu "${2:-swiftshader_indirect}" -memory 4096 -cores "${3:-2}" > shots/emulator.log 2>&1 &
+emulator -avd t -no-window -no-audio -no-boot-anim -no-snapshot -gpu "${2:-lavapipe}" -memory 4096 -cores "${3:-2}" > shots/emulator.log 2>&1 &
 EMU=$!
 # 起動を待つ（最大4分）。仮の端末が落ちたら、待たずにすぐ止まる
 for i in $(seq 120); do
@@ -63,8 +63,9 @@ adb shell am start -W -a android.intent.action.VIEW -d irotoha://today com.iroto
 adb shell input keyevent BACK; sleep 3; shot 6_modoru
 adb shell pidof com.irotoha.app
 # ウィジェットの見た目：選ぶ画面には出せないので、置き場の登録だけを見る
-adb shell dumpsys appwidget | grep -m1 "com.irotoha.app/.TodayWidget"
-adb shell dumpsys shortcut | grep -A40 "Package: com.irotoha.app" | grep -E "id=(today|iro)"
+adb shell dumpsys appwidget > shots/widget.txt; adb shell dumpsys shortcut > shots/shortcut.txt
+grep -E "com\.irotoha\.app.*TodayWidget" shots/widget.txt || BAD="$BAD ウィジェットの登録"
+for k in today iro; do grep -E "id=$k[,}]" shots/shortcut.txt || BAD="$BAD 長押しの$k"; done
 adb logcat -d > shots/logcat.txt
 if grep -q "FATAL EXCEPTION" shots/logcat.txt; then grep -A20 "FATAL EXCEPTION" shots/logcat.txt; exit 1; fi
 # ストアに出す形と同じ縮め方のもの：落ちずにひらくか
