@@ -42,6 +42,9 @@ jobs:
     if: ${{ !cancelled() && (needs.build.result == 'success' || inputs.apk_run) }}
     runs-on: ubuntu-latest
     timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix: { api: [34, 35, 36] }   # Android 14・15・16
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
@@ -49,7 +52,7 @@ jobs:
           name: apk
           run-id: ${{ inputs.apk_run || github.run_id }}
           github-token: ${{ github.token }}
-      - run: bash ci/screen.sh
+      - run: bash ci/screen.sh ${{ matrix.api }}
       - uses: actions/upload-artifact@v4
         if: always()
-        with: { name: screens, path: shots, retention-days: 7 }
+        with: { name: 'screens-${{ matrix.api }}', path: shots, retention-days: 7 }

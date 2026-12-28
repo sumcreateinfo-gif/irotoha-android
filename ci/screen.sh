@@ -1,15 +1,15 @@
 #!/usr/bin/env bash
-# 仮の端末（Android 16）でアプリを開き、画面を写す
+# 仮の端末でアプリを開き、画面を写す。使い方：ci/screen.sh <API の番号。36＝Android 16>
 set -euo pipefail
 mkdir -p shots
 sudo chmod 666 /dev/kvm
 export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$PATH"
 export ANDROID_AVD_HOME="$HOME/.android/avd"; mkdir -p "$ANDROID_AVD_HOME"
-IMG="system-images;android-36;google_apis;x86_64"
+IMG="system-images;android-${1:-36};google_apis;x86_64"
 (yes || true) | sdkmanager --licenses >/dev/null || true
 sdkmanager --install "$IMG" emulator platform-tools >/dev/null
 echo no | avdmanager create avd -n t -k "$IMG" -d pixel_7 --force
-emulator -avd t -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 4096 -cores 4 > shots/emulator.log 2>&1 &
+emulator -avd t -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -feature -Vulkan -memory 4096 -cores 4 > shots/emulator.log 2>&1 &
 EMU=$!
 # 起動を待つ（最大4分）。仮の端末が落ちたら、待たずにすぐ止まる
 for i in $(seq 120); do
