@@ -4,4 +4,9 @@
     <string name="title_activity_main">色と葉占い</string>
     <string name="package_name">com.irotoha.app</string>
     <string name="custom_url_scheme">com.irotoha.app</string>
+    <string name="widget_name">今日の色</string>
+    <string name="widget_about">今日のラッキーカラーと、精霊からのひとことを出します。</string>
+    <string name="widget_empty">アプリをひらくと、\n今日の色がとどきます</string>
+    <string name="short_today">今日の運勢</string>
+    <string name="short_iro">幸せを書く</string>
 </resources>

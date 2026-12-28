@@ -37,9 +37,30 @@ adb logcat -d > shots/logcat_net.txt
 if grep -q "https://localhost/index.html" shots/logcat_net.txt; then
   echo "サイトではなく、電波なしの案内が出た"; grep -E "Capacitor|chromium" shots/logcat_net.txt | tail -40; exit 1
 fi
-# 電波なし：同梱の案内の画面が出るか
+# 橋の試験（ウィジェットの文・写真・お知らせの予約・行き先）。ここで入れた「今日の色」を、次の電波なしの札で使う
+adb install -r app-debug-androidTest.apk
+adb shell pm grant com.irotoha.app android.permission.POST_NOTIFICATIONS
+adb shell am instrument -w com.irotoha.app.test/androidx.test.runner.AndroidJUnitRunner | tee shots/test.txt
+grep -q "^OK (" shots/test.txt || { adb logcat -d | tail -200; exit 1; }
+# 電波なし：同梱の画面に「今日の色」が出るか。電波が戻ったら、押さなくてもサイトがひらくか
 adb shell am force-stop com.irotoha.app
 adb shell cmd connectivity airplane-mode enable; sleep 5
-open; sleep 12; shot 3_denpa_nashi
+adb logcat -c
+open; sleep 6; shot 3_denpa_nashi
+adb logcat -d | grep -q "https://localhost/index.html" || { echo "電波なしの画面が出ていない"; exit 1; }
+adb shell cmd connectivity airplane-mode disable; sleep 45; shot 4_modotta
+# アイコン長押しの行き先・戻る操作（アプリは落ちずに後ろへ下がる）
+adb shell am start -W -a android.intent.action.VIEW -d irotoha://today com.irotoha.app; sleep 5; shot 5_today
+adb shell input keyevent BACK; sleep 3; shot 6_modoru
+adb shell pidof com.irotoha.app
+# ウィジェットの見た目：選ぶ画面には出せないので、置き場の登録だけを見る
+adb shell dumpsys appwidget | grep -m1 "com.irotoha.app/.TodayWidget"
+adb shell dumpsys shortcut | grep -A40 "Package: com.irotoha.app" | grep -E "id=(today|iro)"
 adb logcat -d > shots/logcat.txt
 if grep -q "FATAL EXCEPTION" shots/logcat.txt; then grep -A20 "FATAL EXCEPTION" shots/logcat.txt; exit 1; fi
+# ストアに出す形と同じ縮め方のもの：落ちずにひらくか
+adb uninstall com.irotoha.app.test >/dev/null; adb uninstall com.irotoha.app >/dev/null
+adb install app-tameshi.apk; adb logcat -c
+open; sleep 40; shot 7_chijimeta
+adb shell pidof com.irotoha.app
+if adb logcat -d | grep -A20 "FATAL EXCEPTION"; then exit 1; fi

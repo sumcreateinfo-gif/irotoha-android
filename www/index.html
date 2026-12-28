@@ -6,19 +6,51 @@
 <title>色と葉占い</title>
 <style>
 html,body{height:100%;margin:0;background:#F8F7F2;color:#3b3a33;font-family:"Noto Serif CJK JP",serif}
-main{min-height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px;padding:24px;box-sizing:border-box;text-align:center}
+main{min-height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px;padding:48px 24px;box-sizing:border-box;text-align:center}
 p{margin:0;font-size:16px;line-height:1.8}
-a{display:inline-block;padding:12px 28px;border:1px solid #b9974a;border-radius:999px;color:#3b3a33;text-decoration:none;font-size:16px;background:#fff}
+h1{margin:0;font-size:15px;color:#8a6d2b}
+[hidden]{display:none!important}
+#card{box-sizing:border-box;width:100%;max-width:400px;padding:26px 22px;border:1.5px solid #b9974a;border-radius:18px;background:#fff;display:flex;flex-direction:column;align-items:center;gap:12px}
+#dot{width:104px;height:104px;border-radius:50%;border:2px solid #b9974a;box-shadow:inset 0 0 0 3px rgba(255,255,255,.7)}
+#date{font-size:14px;color:#8a6d2b}
+#color{font-size:26px;font-weight:700;line-height:1.4}
+#name{font-size:17px;font-weight:700}
+#word{font-size:15px;color:#8a6d2b}
+.s{font-size:13px}
+button{min-width:220px;min-height:48px;padding:12px 28px;border:1.5px solid #b9974a;border-radius:999px;color:#3b3a33;font:700 16px "Noto Serif CJK JP",serif;background:#fff}
 </style>
 </head>
 <body>
 <main>
-<p>電波がとどいていません。<br>つながる場所で、もう一度ひらいてください。</p>
-<a href="https://irotoha.com/?source=android">もう一度ひらく</a>
+<h1>色と葉占い</h1>
+<section id="card" hidden>
+<p id="date"></p><p class="s">今日の色</p>
+<div id="dot"></div>
+<p id="color"></p><p class="s">ラッキーカラー</p>
+<p id="name"></p><p id="word"></p><p id="line"></p>
+</section>
+<p id="none">いまは読みこめませんでした。<br>つながる場所で、もう一度読み込んでください。</p>
+<p id="have" class="s" hidden>いまは読みこめないため、この端末に保存してある今日の色を出しています。占いの全文と記録は、つながる場所でひらけます。</p>
+<button id="again" type="button">もう一度読み込む</button>
 </main>
 <script>
+var home = 'https://irotoha.com/?source=android', $ = function (id) { return document.getElementById(id); };
+// 戻る操作でこの画面に戻らないように、置きかえてひらく
+function again() { $('again').textContent = '読み込んでいます'; location.replace(home); }
+$('again').addEventListener('click', again);
 // 電波が戻ったら、押さなくても開き直す
-addEventListener('online', function () { location.href = document.querySelector('a').href; });
+addEventListener('online', again);
+// 外枠（MainActivity）が、端末の中の今日の分を渡す
+window.irotohaCard = function (o) {
+  if (/^https:\/\/irotoha\.com\//.test(o.home || '')) home = o.home;
+  var t = o.today;
+  if (!t) return;
+  $('dot').style.background = t.hex;
+  ['date', 'color', 'name', 'line'].forEach(function (k) { $(k).textContent = t[k] || ''; });
+  $('word').textContent = t.word ? '今日のことば「' + t.word + '」' : '';
+  $('card').hidden = $('have').hidden = false;
+  $('none').hidden = true;
+};
 </script>
 </body>
 </html>

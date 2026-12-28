@@ -7,6 +7,17 @@
   "server": {
     "url": "https://irotoha.com/?source=android",
     "errorPath": "index.html",
-    "allowNavigation": ["irotoha.com"]
+    "allowNavigation": [
+      "irotoha.com"
+    ]
+  },
+  "plugins": {
+    "App": {
+      "disableBackButtonHandler": true
+    },
+    "LocalNotifications": {
+      "smallIcon": "ic_stat_leaf",
+      "iconColor": "#B9974A"
+    }
   }
 }

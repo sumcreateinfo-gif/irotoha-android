@@ -28,14 +28,15 @@ jobs:
         run: |
           sed -i 's#source=android#source=android\&aidev=1#' android/app/src/main/assets/capacitor.config.json
           grep aidev=1 android/app/src/main/assets/capacitor.config.json
-          cd android && ./gradlew --no-daemon :app:assembleDebug
+          cd android && ./gradlew --no-daemon :app:assembleDebug :app:assembleDebugAndroidTest :app:assembleTameshi
       - name: 中身の確かめ
         run: |
           B=$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1)
           $B/aapt2 dump badging android/app/build/outputs/apk/debug/app-debug.apk | grep -E "^package|dkVersion|uses-permission|application-label:"
           ls -la android/app/build/outputs/bundle/release
+          mkdir apk && cp android/app/build/outputs/apk/{debug/app-debug,androidTest/debug/app-debug-androidTest,tameshi/app-tameshi}.apk apk/
       - uses: actions/upload-artifact@v4
-        with: { name: apk, path: android/app/build/outputs/apk/debug/app-debug.apk, retention-days: 7 }
+        with: { name: apk, path: apk, retention-days: 7 }
   screen:
     needs: build
     if: ${{ !cancelled() && (needs.build.result == 'success' || inputs.apk_run) }}
