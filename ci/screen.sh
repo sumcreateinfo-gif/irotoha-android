@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# 仮の端末でアプリを開き、画面を写す。使い方：ci/screen.sh <API の番号。36＝Android 16>
+# 仮の端末でアプリを開き、画面を写す。使い方：ci/screen.sh <API の番号。36＝Android 16> <描画の方式> <CPU の数>
 set -euo pipefail
 mkdir -p shots
 sudo chmod 666 /dev/kvm
@@ -9,7 +9,7 @@ IMG="system-images;android-${1:-36};google_apis;x86_64"
 (yes || true) | sdkmanager --licenses >/dev/null || true
 sdkmanager --install "$IMG" emulator platform-tools >/dev/null
 echo no | avdmanager create avd -n t -k "$IMG" -d pixel_7 --force
-emulator -avd t -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -feature -Vulkan -memory 4096 -cores 4 > shots/emulator.log 2>&1 &
+emulator -avd t -no-window -no-audio -no-boot-anim -no-snapshot -gpu "${2:-swiftshader_indirect}" -memory 4096 -cores "${3:-2}" > shots/emulator.log 2>&1 &
 EMU=$!
 # 起動を待つ（最大4分）。仮の端末が落ちたら、待たずにすぐ止まる
 for i in $(seq 120); do
@@ -20,7 +20,11 @@ for i in $(seq 120); do
 done
 # 端末の記録を、切れてもつなぎ直して最後まで残す
 ( while kill -0 $EMU 2>/dev/null; do adb wait-for-device logcat >> shots/all.txt 2>/dev/null || true; echo "=== 記録が切れた $(date -u +%T) ===" >> shots/all.txt; sleep 1; done ) &
-trap 'kill -0 $EMU 2>/dev/null && echo "仮の端末は動いている" || echo "仮の端末が落ちた"; free -m | head -2; timeout 5 adb shell uptime || true' EXIT
+owari() {
+  # 終わったばかりのプログラムも「ある」と数えられるので、ps の様子で見る
+  if ps -o stat= -p $EMU | grep -qv Z; then echo "仮の端末は動いている"; else rc=0; wait $EMU || rc=$?; echo "仮の端末が落ちた（終わりの番号 $rc）"; sudo dmesg | tail -5; fi
+}
+trap owari EXIT
 BAD=""
 adb install -r app-debug.apk
 shot() { adb exec-out screencap -p > "shots/$1.png"; }
