@@ -2,10 +2,16 @@
 name: Android の build を確かめる
 on:
   workflow_dispatch:
+    inputs:
+      apk_run:
+        description: 前の組み立ての番号（入れると、その APK で画面の確かめだけをする）
+        required: false
 permissions:
   contents: read
+  actions: read
 jobs:
   build:
+    if: ${{ !inputs.apk_run }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -32,12 +38,16 @@ jobs:
         with: { name: apk, path: android/app/build/outputs/apk/debug/app-debug.apk, retention-days: 7 }
   screen:
     needs: build
+    if: ${{ !cancelled() && (needs.build.result == 'success' || inputs.apk_run) }}
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
-        with: { name: apk }
+        with:
+          name: apk
+          run-id: ${{ inputs.apk_run || github.run_id }}
+          github-token: ${{ github.token }}
       - run: bash ci/screen.sh
       - uses: actions/upload-artifact@v4
         if: always()
