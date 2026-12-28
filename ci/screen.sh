@@ -9,7 +9,7 @@ IMG="system-images;android-36;google_apis;x86_64"
 (yes || true) | sdkmanager --licenses >/dev/null || true
 sdkmanager --install "$IMG" emulator platform-tools >/dev/null
 echo no | avdmanager create avd -n t -k "$IMG" -d pixel_7 --force
-emulator -avd t -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect > shots/emulator.log 2>&1 &
+emulator -avd t -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 4096 -cores 4 > shots/emulator.log 2>&1 &
 EMU=$!
 # 起動を待つ（最大4分）。仮の端末が落ちたら、待たずにすぐ止まる
 for i in $(seq 120); do
@@ -18,6 +18,10 @@ for i in $(seq 120); do
   [ "$i" = 120 ] && { tail -30 shots/emulator.log; exit 1; }
   sleep 2
 done
+# 端末の記録を、切れてもつなぎ直して最後まで残す
+( while kill -0 $EMU 2>/dev/null; do adb wait-for-device logcat >> shots/all.txt 2>/dev/null || true; echo "=== 記録が切れた $(date -u +%T) ===" >> shots/all.txt; sleep 1; done ) &
+trap 'kill -0 $EMU 2>/dev/null && echo "仮の端末は動いている" || echo "仮の端末が落ちた"; free -m | head -2; timeout 5 adb shell uptime || true' EXIT
+BAD=""
 adb install -r app-debug.apk
 shot() { adb exec-out screencap -p > "shots/$1.png"; }
 open() { adb shell am start -W -n com.irotoha.app/.MainActivity; }
@@ -41,8 +45,8 @@ fi
 # 橋の試験（ウィジェットの文・写真・お知らせの予約・行き先）。ここで入れた「今日の色」を、次の電波なしの札で使う
 adb install -r app-debug-androidTest.apk
 adb shell pm grant com.irotoha.app android.permission.POST_NOTIFICATIONS
-adb shell am instrument -w com.irotoha.app.test/androidx.test.runner.AndroidJUnitRunner | tee shots/test.txt
-grep -q "^OK (" shots/test.txt || { adb logcat -d | tail -200; exit 1; }
+adb shell am instrument -w com.irotoha.app.test/androidx.test.runner.AndroidJUnitRunner 2>&1 | tee shots/test.txt || true
+grep -q "^OK (" shots/test.txt || { BAD="$BAD 橋の試験"; timeout 60 adb wait-for-device; }
 # 電波なし：同梱の画面に「今日の色」が出るか。電波が戻ったら、押さなくてもサイトがひらくか
 adb shell am force-stop com.irotoha.app
 adb shell cmd connectivity airplane-mode enable; sleep 5
@@ -65,3 +69,4 @@ adb install app-tameshi.apk; adb logcat -c
 open; sleep 40; shot 7_chijimeta
 adb shell pidof com.irotoha.app
 if adb logcat -d | grep -A20 "FATAL EXCEPTION"; then exit 1; fi
+[ -z "$BAD" ] || { echo "通らなかったもの：$BAD"; exit 1; }
