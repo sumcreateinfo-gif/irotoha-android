@@ -21,11 +21,12 @@ done
 adb install -r app-debug.apk
 shot() { adb exec-out screencap -p > "shots/$1.png"; }
 open() { adb shell am start -W -n com.irotoha.app/.MainActivity; }
-# ネットがつながるのを待つ（最大1分）
-for i in $(seq 30); do
-  adb shell ping -c 1 -W 2 irotoha.com >/dev/null 2>&1 && break
-  adb shell dumpsys connectivity 2>/dev/null | grep -q "VALIDATED" && break
-  [ "$i" = 30 ] && { echo "仮の端末がネットにつながらない"; exit 1; }
+# ネットが落ち着くのを待つ（最大2分）。起動のすぐあとは Wi-Fi がつながり直すので、続けて5回つながっているまで見る
+ok=0
+for i in $(seq 60); do
+  if adb shell dumpsys connectivity 2>/dev/null | grep -qE "Active default network: [0-9]+"; then ok=$((ok+1)); else ok=0; fi
+  [ "$ok" = 5 ] && break
+  [ "$i" = 60 ] && { echo "仮の端末がネットにつながらない"; exit 1; }
   sleep 2
 done
 sleep 5
