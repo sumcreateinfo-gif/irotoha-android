@@ -7,7 +7,6 @@ import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
 import android.content.Context;
-import android.content.Intent;
 import android.database.Cursor;
 import android.net.Uri;
 import android.provider.MediaStore;
@@ -65,8 +64,7 @@ public class BridgeTest {
     @Test
     public void bridge() throws Exception {
         Context context = InstrumentationRegistry.getInstrumentation().getTargetContext();
-        Intent open = new Intent(Intent.ACTION_VIEW, Uri.parse("irotoha://today"), context, MainActivity.class);
-        scene = ActivityScenario.launch(open);
+        scene = ActivityScenario.launch(MainActivity.class);
         until("location.hostname==='irotoha.com'&&document.readyState==='complete'&&!!(window.Capacitor&&Capacitor.nativePromise)");
         for (String name : new String[] { "Irotoha", "LocalNotifications", "Haptics", "Share", "NativePurchases" }) {
             assertEquals(name + " が入っている", "true", js("Capacitor.PluginHeaders.some(function(h){return h.name==='" + name + "'})"));
