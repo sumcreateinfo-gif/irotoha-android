@@ -27,13 +27,16 @@ if ($Tameshi) {
   gh auth status | Out-Null
   if ($LASTEXITCODE -ne 0) { throw 'GitHub に入っていません。' }
   Write-Host ''
-  Write-Host '鍵のパスワードを決めてください（半角の英数字と記号・16文字以上）。'
-  Write-Host '先にパスワード管理で作って保存し、ここに貼るのがおすすめです。画面には * だけが出ます。'
-  $plain = ConvertTo-Plain (Read-Host 'パスワード' -AsSecureString)
-  $again = ConvertTo-Plain (Read-Host 'もう一度' -AsSecureString)
-  if ($plain -cne $again) { throw '2つのパスワードがちがいます。もう一度動かしてください。' }
+  Write-Host '鍵のパスワードを決めてください（半角の英数字と記号）。画面には * だけが出ます。'
+  while ($true) {
+    $plain = ConvertTo-Plain (Read-Host 'パスワード' -AsSecureString)
+    if ($plain -cnotmatch '^[\x21-\x7e]+$') { Write-Host '→ 半角の英数字と記号だけにしてください（空白・全角は使えません）。もう一度どうぞ。'; continue }
+    if ($plain.Length -lt 6) { Write-Host '→ 署名の道具が6文字以上を求めます。もう一度どうぞ。'; continue }
+    $again = ConvertTo-Plain (Read-Host 'もう一度' -AsSecureString)
+    if ($plain -ceq $again) { break }
+    Write-Host '→ 2つがちがいます。はじめから入れ直してください。'
+  }
 }
-if ($plain -cnotmatch '^[\x21-\x7e]{16,}$') { throw 'パスワードは、半角の英数字と記号だけで16文字以上にしてください（空白は使えません）。' }
 
 # 鍵を作る（RSA 4096・30年）
 $rsa = New-Object Security.Cryptography.RSACng 4096
