@@ -66,9 +66,12 @@ public class BridgeTest {
         Context context = InstrumentationRegistry.getInstrumentation().getTargetContext();
         scene = ActivityScenario.launch(MainActivity.class);
         until("location.hostname==='irotoha.com'&&document.readyState==='complete'&&!!(window.Capacitor&&Capacitor.nativePromise)");
-        for (String name : new String[] { "Irotoha", "LocalNotifications", "Haptics", "Share", "NativePurchases" }) {
+        for (String name : new String[] { "Irotoha", "LocalNotifications", "Haptics", "Share", "NativePurchases", "SocialLogin" }) {
             assertEquals(name + " が入っている", "true", js("Capacitor.PluginHeaders.some(function(h){return h.name==='" + name + "'})"));
         }
+
+        // Google のログイン：部品が用意できるところまで（番号は作り物。アカウントを選ぶ画面は、本物の番号と鍵の登録のあとに実機で見る）
+        call("SocialLogin", "initialize", new JSONObject().put("google", new JSONObject().put("webClientId", "1-test.apps.googleusercontent.com").put("mode", "online")));
 
         // 行き先は1回だけ渡る（Web が先に受けとっていることもあるので、入れ直して確かめる）
         IrotohaLink.set("iro");
