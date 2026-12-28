@@ -21,10 +21,22 @@ done
 adb install -r app-debug.apk
 shot() { adb exec-out screencap -p > "shots/$1.png"; }
 open() { adb shell am start -W -n com.irotoha.app/.MainActivity; }
+# ネットがつながるのを待つ（最大1分）
+for i in $(seq 30); do
+  adb shell ping -c 1 -W 2 irotoha.com >/dev/null 2>&1 && break
+  adb shell dumpsys connectivity 2>/dev/null | grep -q "VALIDATED" && break
+  [ "$i" = 30 ] && { echo "仮の端末がネットにつながらない"; exit 1; }
+  sleep 2
+done
+sleep 5
 adb logcat -c
 open; sleep 2; shot 1_kidou
 sleep 40; shot 2_hiraita
 adb shell pidof com.irotoha.app
+adb logcat -d > shots/logcat_net.txt
+if grep -q "https://localhost/index.html" shots/logcat_net.txt; then
+  echo "サイトではなく、電波なしの案内が出た"; grep -E "Capacitor|chromium" shots/logcat_net.txt | tail -40; exit 1
+fi
 # 電波なし：同梱の案内の画面が出るか
 adb shell am force-stop com.irotoha.app
 adb shell cmd connectivity airplane-mode enable; sleep 5

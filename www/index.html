@@ -16,5 +16,9 @@ a{display:inline-block;padding:12px 28px;border:1px solid #b9974a;border-radius:
 <p>電波がとどいていません。<br>つながる場所で、もう一度ひらいてください。</p>
 <a href="https://irotoha.com/?source=android">もう一度ひらく</a>
 </main>
+<script>
+// 電波が戻ったら、押さなくても開き直す
+addEventListener('online', function () { location.href = document.querySelector('a').href; });
+</script>
 </body>
 </html>
